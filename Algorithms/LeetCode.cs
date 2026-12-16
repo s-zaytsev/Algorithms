@@ -5,6 +5,466 @@ using System.Text;
 
 class LeetCode
 {
+    public string CustomSortString(string order, string s)
+    {
+        var sb = new StringBuilder();
+
+        foreach (var c in order)
+        {
+            foreach (var letter in s)
+            {
+                if (letter == c) sb.Append(letter);
+            }
+        }
+
+        var hashset = new HashSet<char>(order.ToCharArray());
+
+        foreach (var letter in s)
+        {
+            if (!hashset.Contains(letter)) sb.Append(letter);
+        }
+
+        return sb.ToString();
+    }
+
+    public int[][] FindFarmland(int[][] land)
+    {
+        var result = new List<int[]>();
+
+        var directions = new (int rowShift, int columnShift)[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+
+        for (int row = 0; row < land.Length; row++)
+        {
+            for (int column = 0; column < land[row].Length; column++)
+            {
+                if (land[row][column] == 1)
+                {
+                    var coordinates = FindFarmlandDFS(land, row, column, directions);
+
+                    result.Add([row, column, coordinates.row, coordinates.column]);
+                }
+            }
+        }
+
+        return result.ToArray();
+    }
+
+    private (int row, int column) FindFarmlandDFS(int[][] land, int row, int column, (int rowShift, int columnShift)[] directions)
+    {
+        var maxCoordinates = (row, column);
+        land[row][column] = 0;
+
+        foreach (var (rowShift, columnShift) in directions)
+        {
+            var shiftedRow = row + rowShift;
+            var shiftedColumn = column + columnShift;
+
+            if (shiftedRow < 0 ||
+                shiftedColumn < 0 ||
+                shiftedRow >= land.Length ||
+                shiftedColumn >= land[row].Length ||
+                land[shiftedRow][shiftedColumn] == 0)
+                continue;
+
+            var coordinates = FindFarmlandDFS(land, shiftedRow, shiftedColumn, directions);
+
+            if (coordinates.row >= maxCoordinates.row && coordinates.column >= maxCoordinates.column)
+                maxCoordinates = coordinates;
+        }
+
+        return maxCoordinates;
+    }
+
+    public string ReplaceDigits(string s)
+    {
+        var charArray = s.ToCharArray();
+
+        for (int i = 1; i < s.Length; i += 2)
+        {
+            charArray[i] = (char)((int)s[i - 1] + (s[i] - '0'));
+        }
+
+        return new string(charArray);
+    }
+
+    public long MaxProduct1(int[] nums)
+    {
+        long num1 = 0;
+        long num2 = 0;
+
+        foreach (var n in nums)
+        {
+            var abs = Math.Abs(n);
+            if (abs > num1)
+            {
+                num2 = num1;
+                num1 = abs;
+            }
+            else if (abs > num2)
+            {
+                num2 = abs;
+            }
+        }
+
+        return num1 * num2 * 100000;
+    }
+
+    public int[] ArrayChange(int[] nums, int[][] operations)
+    {
+        var dict = new Dictionary<int, int>();
+
+        for (int i = 0; i < nums.Length; i++)
+        {
+            dict[nums[i]] = i;
+        }
+
+        foreach (var operation in operations)
+        {
+            var index = dict[operation[0]];
+            dict.Remove(operation[0]);
+            dict[operation[1]] = index;
+            nums[index] = operation[1];
+        }
+
+        return nums;
+    }
+
+    public string CompressedString(string word)
+    {
+        var sb = new StringBuilder();
+        var index = 0;
+
+        while (index < word.Length)
+        {
+            var c = word[index];
+            var count = 0;
+
+            while (index < word.Length && word[index] == c && count < 9)
+            {
+                count++;
+                index++;
+            }
+
+            sb.Append(count);
+            sb.Append(c);
+        }
+
+        return sb.ToString();
+    }
+
+    public int MinimumAverageDifference(int[] nums)
+    {
+        if (nums.Length <= 1) return 0;
+
+        long sum = 0;
+        foreach (var n in nums)
+        {
+            sum += n;
+        }
+
+        long minDifference = int.MaxValue;
+        var index = 0;
+
+        long leftSum = 0;
+
+        for (int i = 0; i < nums.Length - 1; i++)
+        {
+            leftSum += nums[i];
+            long rightSum = sum - leftSum;
+
+            long difference = Math.Abs((leftSum / (i + 1)) - (rightSum / (nums.Length - i - 1)));
+            if (difference < minDifference)
+            {
+                minDifference = difference;
+                index = i;
+            }
+        }
+
+        leftSum += nums[^1];
+
+        if (leftSum / nums.Length < minDifference)
+        {
+            index = nums.Length - 1;
+        }
+
+        return index;
+
+
+        //if (nums.Length <= 1) return 0;
+
+        //Span<int> prefix = stackalloc int[nums.Length];
+        //prefix[0] = nums[0];
+
+        //var currentSum = prefix[0];
+        //for (int i = 1; i < nums.Length; i++)
+        //{
+        //    currentSum += nums[i];
+        //    prefix[i] = currentSum / (i + 1);
+        //}
+
+        //var minDifference = prefix[^1];
+        //var index = nums.Length;
+
+        //currentSum = 0;
+
+        //for (int i = nums.Length - 2; i >= 0; i--)
+        //{
+        //    currentSum += nums[i];
+        //    var difference = Math.Abs(prefix[i] - currentSum / (nums.Length - i));
+
+        //    if (difference <= minDifference)
+        //    {
+        //        minDifference = difference;
+        //        index = i;
+        //    }
+        //}
+
+        //return index;
+    }
+
+    public bool ReportSpam(string[] message, string[] bannedWords)
+    {
+        var hashset = new HashSet<string>(bannedWords);
+
+        var wordsCount = 0;
+
+        foreach (var word in message)
+        {
+            if (hashset.Contains(word))
+            {
+                wordsCount++;
+
+                if (wordsCount == 2) return true;
+            }
+        }
+
+        return false;
+    }
+
+    public string StringHash(string s, int k)
+    {
+        Span<char> span = stackalloc char[s.Length / k];
+        var index = 0;
+
+        for (int i = 0; i < s.Length; i += k)
+        {
+            var sum = 0;
+
+            for (int j = i; j < i + k && j < s.Length; j++)
+            {
+                sum += s[j] - 'a';
+            }
+
+            span[index++] = (char)(sum % 26 + 'a');
+        }
+
+        return span.ToString();
+    }
+
+    public string ResultingString(string s)
+    {
+        var stack = new Stack<char>();
+
+        foreach (var c in s)
+        {
+            if (stack.TryPeek(out var top) && (Math.Abs(top - c) == 1 || Math.Abs(top - c) == 25))
+                stack.Pop();
+            else
+                stack.Push(c);
+        }
+
+        if (stack.Count == 0) return string.Empty;
+
+        var charArray = new char[stack.Count];
+        var index = charArray.Length - 1;
+
+        while (stack.Count > 0)
+        {
+            charArray[index--] = stack.Pop();
+        }
+
+        return new string(charArray);
+    }
+
+    public ListNode DoubleIt(ListNode head)
+    {
+        BigInteger sum = 0;
+        var pointer = head;
+
+        while (pointer != null)
+        {
+            sum *= 10;
+            sum += pointer.val;
+            pointer = pointer.next;
+        }
+
+        if (sum == 0) return new ListNode(0);
+
+        sum *= 2;
+
+        ListNode result = null;
+
+        while (sum > 0)
+        {
+            var node = new ListNode((int)(sum % 10), result);
+            result = node;
+            sum /= 10;
+        }
+
+        return result;
+    }
+
+    public string ReverseWords2(string s)
+    {
+        var charArray = s.ToCharArray();
+        var vowelsCount = 0;
+
+        var left = 0;
+        var right = 0;
+
+        while (right < charArray.Length && charArray[right] != ' ')
+        {
+            if (charArray[right] == 'a' ||
+                charArray[right] == 'e' ||
+                charArray[right] == 'i' ||
+                charArray[right] == 'o' ||
+                charArray[right] == 'u')
+                vowelsCount++;
+
+            right++;
+        }
+
+        right++;
+        left = right;
+
+        var curentVowelsCount = 0;
+
+        while (right < charArray.Length)
+        {
+            if (charArray[right] == ' ')
+            {
+                if (curentVowelsCount != vowelsCount)
+                {
+                    right++;
+                    left = right;
+                }
+                else
+                {
+                    var tempRight = right - 1;
+
+                    while (left < tempRight)
+                    {
+                        (charArray[left], charArray[tempRight]) = (charArray[tempRight], charArray[left]);
+                        left++;
+                        tempRight--;
+                    }
+
+                    right++;
+                    left = right;
+                }
+
+                curentVowelsCount = 0;
+            }
+            else if (charArray[right] == 'a' ||
+                charArray[right] == 'e' ||
+                charArray[right] == 'i' ||
+                charArray[right] == 'o' ||
+                charArray[right] == 'u')
+            {
+                curentVowelsCount++;
+                right++;
+            }
+            else
+            {
+                right++;
+            }
+        }
+
+        if (curentVowelsCount != vowelsCount)
+        {
+            right++;
+            left = right;
+        }
+        else
+        {
+            var tempRight = right - 1;
+
+            while (left < tempRight)
+            {
+                (charArray[left], charArray[tempRight]) = (charArray[tempRight], charArray[left]);
+                left++;
+                tempRight--;
+            }
+        }
+
+        return new string(charArray);
+    }
+
+
+    public int MinimumPrefixLength(int[] nums)
+    {
+        var index = nums.Length - 1;
+
+        while (index > 0 && nums[index] > nums[index - 1])
+            index--;
+
+        return index;
+    }
+
+    public int MaxContainers(int n, int w, int maxWeight)
+    {
+        var totalWeight = n * n * w;
+        var count = n * n;
+
+        while (totalWeight > maxWeight)
+        {
+            totalWeight -= w;
+            count--;
+        }
+
+        return count;
+    }
+
+    public string FindCommonResponse(IList<IList<string>> responses)
+    {
+        var dict = new Dictionary<string, int>();
+
+        var maxCount = 0;
+
+        var result = string.Empty;
+
+        for (int i = 0; i < responses.Count; i++)
+        {
+            var set = new HashSet<string>(responses[i].Count);
+
+            foreach (var response in responses[i])
+            {
+                if (set.Contains(response)) continue;
+
+                set.Add(response);
+
+                if (dict.ContainsKey(response)) dict[response]++;
+                else dict.Add(response, 1);
+
+                if (dict[response] > maxCount)
+                {
+                    maxCount = dict[response];
+                    result = response;
+                }
+            }
+        }
+
+        foreach (var pair in dict)
+        {
+            if (pair.Value == maxCount && pair.Key.CompareTo(result) < 0)
+            {
+                result = pair.Key;
+            }
+        }
+
+        return result;
+    }
+
     public int MinSubArrayLen(int target, int[] nums)
     {
         var prefix = new int[nums.Length + 1];
@@ -44,7 +504,7 @@ class LeetCode
         if (a > b && a > c)
         {
             var sum = b + c;
-            if (sum < a) a = sum; 
+            if (sum < a) a = sum;
         }
         else if (b > a && b > c)
         {
@@ -398,7 +858,7 @@ class LeetCode
                 newRow >= m ||
                 newColumn >= n ||
                 grid[newRow][newColumn] == 'X')
-                    return [row, column];
+                return [row, column];
 
             grid[row][column] = 'X';
             row = newRow;
